@@ -24,7 +24,7 @@ apt-get install -y --no-install-recommends curl gpg ca-certificates
 
 # Add the official Redis apt repo.
 install -d /etc/apt/keyrings
-curl -fsSL https://packages.redis.io/gpg | gpg --dearmor -o /etc/apt/keyrings/redis.gpg
+curl -fsSL https://packages.redis.io/keys/deb | gpg --dearmor -o /etc/apt/keyrings/redis.gpg
 echo "deb [signed-by=/etc/apt/keyrings/redis.gpg] https://packages.redis.io/deb bookworm main" \
   > /etc/apt/sources.list.d/redis.list
 apt-get update
