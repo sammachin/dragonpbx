@@ -38,7 +38,7 @@ Override anything via env:
 
 ```bash
 DRAGONPBX_VERSION=0.7.0 \
-DRACHTIO_VERSION=0.9.8 \
+DRACHTIO_VERSION=0.9.14 \
 RTPENGINE_VERSION=mr12.5.1.48 \
 ./build-docker.sh
 
@@ -87,7 +87,7 @@ The provisioner chain runs the numbered scripts in `scripts/` against a shared p
 | Step | Script | Action |
 |---|---|---|
 | 00 | `00-install-build-deps.sh` | toolchain, kernel headers, dkms, codec/media dev libs |
-| 10 | `10-build-drachtio.sh` | clone + compile drachtio, `make install DESTDIR=$PKGROOT` |
+| 10 | `10-build-drachtio.sh` | clone drachtio, apply `patches/drachtio/*.patch`, compile, `make install DESTDIR=$PKGROOT` |
 | 20 | `20-build-rtpengine.sh` | compile bcg729 + libwebsockets + rtpengine; stage daemon bins, bundled `.so`s, and DKMS module source |
 | 30 | `30-stage-redis.sh` | `--print-uris` resolve + download redis-server's `.deb` closure |
 | 40 | `40-stage-app.sh` | copy `../dragonpbx`; `npm ci` if `app/package.json` exists |
@@ -102,7 +102,7 @@ Edit `dragonpbx.pkrvars.hcl` or override on the CLI:
 | Var | Default | Meaning |
 |---|---|---|
 | `deb_version` | _(empty)_ | package version; empty tracks `dragonpbx_version`, set e.g. `0.7.0-2` for a packaging-only revision |
-| `drachtio_version` | `0.9.8` | tag `v<version>` on `drachtio_repo` (github.com/drachtio/drachtio-server) |
+| `drachtio_version` | `0.9.14` | tag `v<version>` on `drachtio_repo` (github.com/drachtio/drachtio-server) |
 | `rtpengine_version` | `mr12.5.1.48` | tag/branch on `rtpengine_repo` |
 | `disable_licensing` | `no` | compile drachtio with `-DDISABLE_LICENSING=1` |
 | `dragonpbx_repo` | `github.com/sammachin/dragonpbx.git` | DragonPBX app git repo |

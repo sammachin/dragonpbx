@@ -118,6 +118,7 @@ metadata: object, optional metadata fields:
 
 ## Pickup
 
+<<<<<<< Updated upstream
 Grab a call that is happening at another extension and bridge its remote party
 to the caller running this verb (the "picker"). Covers three cases:
 
@@ -182,5 +183,72 @@ fallback verb for an explicit rejection:
 [
   { "verb": "pickup", "target": "1001", "state": "any" },
   { "verb": "response", "code": 486 }
+=======
+Answer a call that is ringing at — or already connected to — another extension,
+and bridge its remote party to the caller running this verb (the "picker").
+This provides directed **call pickup** (grab a ringing call) and directed
+**call grab / steal** (take over a live call).
+
+Typically the picker dials a feature code whose CallHook returns a `pickup`
+verb. DragonPBX finds a matching call in the same domain, connects the picker
+to the *other* party of that call, and releases the extension that was
+ringing / talking.
+
+### Params
+target: string or array of strings (required), the extension(s) to pick up. When an array is given, the entries are tried **in order** and the first one with a matching call wins. This lets an application implement *pickup groups* by resolving a group to its member extensions and passing them as the list.
+state: enum `ringing`|`connected` (default `ringing`)
+  - `ringing` — grab a call currently ringing at the target extension (classic call pickup). The ringing leg(s) are cancelled and the caller is bridged to the picker.
+  - `connected` — grab a call the target extension has already answered (call steal). The remote party is re-INVITEd onto the picker and the target's own leg is dropped.
+
+### Matching
+`target` is matched against the **extension**, not the originally dialled number,
+so it works even when the caller reached the extension via a DID, ring group or
+IVR:
+
+- For `state: ringing`, `target` matches the extension a `connect` verb is currently ringing.
+- For `state: connected`, `target` matches either the extension that **answered** the call *or* the extension that **originated** it (for client-to-client calls). Either way, the *other* party is the one bridged to the picker.
+
+Matching is scoped to the picker's own SIP domain. Only `client` extensions are
+matched — `sip` and `trunk` `connect` destinations are not eligible. Pickup
+groups are not modelled in DragonPBX; resolve a group to its member extensions
+in your application and pass them as the `target` array.
+
+### Cancel Reason header
+When a *ringing* call is picked up, the cancelled leg receives an RFC 3326
+`Reason` header — `SIP;cause=200;text="Call picked up elsewhere"` — so the
+device that was ringing suppresses its missed-call notification.
+
+### Result
+- On success the picker is answered (`200 OK`) and bridged to the remote party; when either side hangs up, the whole bridge is torn down.
+- If no matching call is found, the picker is rejected with `486` ("Nothing to pick up").
+- If the bridge setup fails, the picker is rejected with `480` ("Pickup failed").
+
+### Status events
+- `pickup:start` — verb started
+- `pickup:answered` — the picker was bridged to the remote party
+- `pickup:hangup` — the bridged call ended (`endedby`: `picker` | `remote`)
+- `pickup:notfound` — no matching call to pick up
+- `pickup:error` — pickup failed
+
+### Examples
+Directed pickup of a call ringing at extension `1001`:
+```json
+[
+  { "verb": "pickup", "target": "1001" }
+]
+```
+
+Pickup group — grab the first ringing call among a set of extensions:
+```json
+[
+  { "verb": "pickup", "target": ["1001", "1002", "1003"] }
+]
+```
+
+Grab a live (already answered) call involving extension `1001`:
+```json
+[
+  { "verb": "pickup", "target": "1001", "state": "connected" }
+>>>>>>> Stashed changes
 ]
 ```

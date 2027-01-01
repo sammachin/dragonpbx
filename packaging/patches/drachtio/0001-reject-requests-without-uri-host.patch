@@ -1,0 +1,66 @@
+Reject requests whose Contact, Request-URI or Route has no host
+
+A single unauthenticated packet could crash drachtio (NULL url_host used as a
+string), e.g. INVITE with "Contact: *" or "Contact: <tel:123>", or
+"REGISTER tel:123" when reject-register-with-no-realm is enabled.
+
+Written against v0.9.14. Drop this once it is fixed upstream.
+
+diff --git a/src/controller.cpp b/src/controller.cpp
+index e851ae897f..dc7e0ead5a 100644
+--- a/src/controller.cpp
++++ b/src/controller.cpp
+@@ -1586,7 +1586,7 @@ namespace drachtio {
+             /* deliberately after the reject paths: a port scanner must not churn the table */
+             cacheContactAlias( tp_incoming, sip );
+ 
+-            if( sip->sip_route && sip->sip_to->a_tag != NULL && url_has_param(sip->sip_route->r_url, "lr") ) {
++            if( sip->sip_route && sip->sip_route->r_url->url_host && sip->sip_to->a_tag != NULL && url_has_param(sip->sip_route->r_url, "lr") ) {
+ 
+                 //check if we are in the first Route header, and the request-uri is not us; if so proxy accordingly
+                 bool hostMatch = 
+@@ -1618,7 +1618,7 @@ namespace drachtio {
+                     /* optionally reject REGISTER quickly if no sip realm provided */
+                     if (m_bRejectRegisterWithNoRealm && sip_method_register == sip->sip_request->rq_method ) {
+                         std::regex ipRegex("^(?:[0-9]{1,3}\\.){3}[0-9]{1,3}$");
+-                        if (std::regex_match(sip->sip_request->rq_url->url_host, ipRegex)) {
++                        if (!sip->sip_request->rq_url->url_host || std::regex_match(sip->sip_request->rq_url->url_host, ipRegex)) {
+                             DR_LOG(log_info) << "DrachtioController::processMessageStatelessly: rejecting REGISTER with no realm" ;
+                             STATS_COUNTER_INCREMENT(STATS_COUNTER_SIP_RESPONSES_OUT, {{"method", "REGISTER"},{"code", "403"}})
+                             nta_msg_treply( m_nta, msg, 403, NULL, TAG_END() ) ;
+@@ -1644,6 +1644,22 @@ namespace drachtio {
+                     }
+                 }
+                
++                /* reject dialog-creating requests whose Contact has no host (e.g. "*" or a tel: uri): it cannot be a
++                   remote target, and everything downstream assumes url_host is set */
++                if ((sip_method_invite == sip->sip_request->rq_method || sip_method_subscribe == sip->sip_request->rq_method ||
++                    sip_method_refer == sip->sip_request->rq_method) &&
++                    sip->sip_contact && !sip->sip_contact->m_url[0].url_host) {
++                    DR_LOG(log_info) << "DrachtioController::processMessageStatelessly: rejecting " << sip->sip_request->rq_method_name <<
++                        " with invalid Contact header, call-id: " << sip->sip_call_id->i_id ;
++                    STATS_COUNTER_INCREMENT(STATS_COUNTER_SIP_RESPONSES_OUT, {{"method", sip->sip_request->rq_method_name},{"code", "400"}})
++                    if (irq != nullptr) {
++                        nta_incoming_treply( irq, 400, NULL, TAG_END() ) ;
++                        return 0 ;
++                    }
++                    nta_msg_treply( m_nta, msg, 400, NULL, TAG_END() ) ;
++                    return -1 ;
++                }
++
+                 switch (sip->sip_request->rq_method ) {
+                     case sip_method_invite:
+                     case sip_method_register:
+diff --git a/src/sip-dialog.cpp b/src/sip-dialog.cpp
+index 3ca4defdbf..75f1dca22a 100644
+--- a/src/sip-dialog.cpp
++++ b/src/sip-dialog.cpp
+@@ -108,7 +108,7 @@ namespace drachtio {
+ 			}
+ 			else if (!theOneAndOnlyController->isNatDetectionDisabled() && sip->sip_contact && !sip->sip_record_route) {
+ 				const url_t* url = sip->sip_contact->m_url;
+-				if (url && (0 != m_sourceAddress.compare(url->url_host) || (url->url_port && atoi(url->url_port) != m_sourcePort))) {
++				if (url && (!url->url_host || 0 != m_sourceAddress.compare(url->url_host) || (url->url_port && atoi(url->url_port) != m_sourcePort))) {
+ 					DR_LOG(log_info) << "SipDialog::SipDialog - (UAS) detected client behind nat, using  " << m_sourceAddress << ":" << m_sourcePort << " as route for requests within this dialog";
+ 					nat = true;
+ 				}
