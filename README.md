@@ -97,6 +97,8 @@ See [docs/concepts.md](docs/concepts.md) for full details.
 | `connect` | Ring one or more destinations as a B2BUA, supports parallel forking |
 | `response` | Send a SIP response code (3xx–6xx) |
 | `pause` | Delay execution for a number of seconds |
+| `record` | Fork call audio to a SIPREC recording server |
+| `pickup` | Grab a call ringing at (or connected to) another extension |
 
 See [docs/verbs.md](docs/verbs.md) for verb parameters and examples.
 

@@ -3,6 +3,9 @@
   "version": "0.8.0",
   "description": "A Programmable PBX",
   "main": "app.js",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1"
   },
@@ -21,7 +24,7 @@
     "bent": "^7.3.12",
     "cidr-matcher": "^2.1.1",
     "crypto": "^1.0.1",
-    "drachtio-srf": "^4.5.42",
+    "drachtio-srf": "^5.0.32",
     "express": "^4.21.2",
     "handlebars": "^4.7.9",
     "lodash": "^4.17.21",

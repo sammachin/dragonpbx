@@ -13,6 +13,7 @@ DISABLE_LICENSING="${3:-no}"
 
 : "${PKGROOT:=/tmp/dragonpbx-pkgroot}"
 : "${FILES:=/tmp/dragonpbx-files}"
+: "${PATCHES:=$(cd "$(dirname "$0")/../patches" && pwd)}"
 
 export PATH=/usr/local/bin:$PATH
 export LD_LIBRARY_PATH=/usr/local/lib:/usr/local/lib64:${LD_LIBRARY_PATH:-}
@@ -24,6 +25,14 @@ rm -rf drachtio-server
 git clone "$REPO" -b "v${VERSION}" drachtio-server
 cd drachtio-server
 git submodule update --init --recursive
+
+# Apply our local fixes. A patch that no longer applies fails the build on purpose:
+# check whether DRACHTIO_VERSION already contains the fix, then refresh or drop it.
+for p in "$PATCHES"/drachtio/*.patch; do
+  [ -e "$p" ] || { echo "ERROR: no drachtio patches found in $PATCHES/drachtio"; exit 1; }
+  echo "Applying $(basename "$p")"
+  git apply --verbose "$p"
+done
 
 ./autogen.sh
 mkdir -p build && cd build
